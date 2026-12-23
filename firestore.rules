@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+        (!('profession' in data) || (data.profession is string && data.profession.size() <= 60)) &&
+        data.plan is string && data.plan in ['FREE', 'PRO'] &&
+        data.aiTasksUsed is int && data.aiTasksUsed >= 0 && data.aiTasksUsed <= 100000 &&
+        data.aiTasksLimit is int && data.aiTasksLimit >= 1 && data.aiTasksLimit <= 100000 &&
+        data.charactersTyped is int && data.charactersTyped >= 0 && data.charactersTyped <= 100000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWritingNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 20000 &&
+        data.category is string && data.category in ['AI', 'VOICE', 'TEMPLATE', 'SCAN'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPairedDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+        data.pairingToken is string && data.pairingToken.size() >= 8 && data.pairingToken.size() <= 128 &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPcMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+        data.direction is string && data.direction in ['OUTGOING', 'INCOMING'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'plan', 'aiTasksUsed', 'aiTasksLimit', 'charactersTyped', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phoneNumber', 'profession', 'plan', 'aiTasksUsed', 'aiTasksLimit', 'charactersTyped', 'createdAt', 'updatedAt']) &&
+        incoming().plan == 'FREE' &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().plan == existing().plan &&
+        incoming().aiTasksLimit == existing().aiTasksLimit &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phoneNumber', 'profession', 'aiTasksUsed', 'charactersTyped', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(noteId) &&
+          incoming().keys().hasAll(['userId', 'title', 'content', 'category', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'content', 'category', 'createdAt', 'updatedAt']) &&
+          isValidWritingNote(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidWritingNote(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /pairedDevices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(deviceId) &&
+          incoming().keys().hasAll(['userId', 'deviceName', 'pairingToken', 'active', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'deviceName', 'pairingToken', 'active', 'createdAt', 'updatedAt']) &&
+          isValidPairedDevice(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(deviceId) &&
+          isValidPairedDevice(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['deviceName', 'active', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      match /pcMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'deviceName', 'text', 'direction', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'deviceName', 'text', 'direction', 'createdAt', 'updatedAt']) &&
+          isValidPcMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

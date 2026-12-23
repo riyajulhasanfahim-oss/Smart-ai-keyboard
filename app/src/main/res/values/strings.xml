@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Smart AI Keyboard</string>
+    <string name="ime_service_label">Smart AI Keyboard</string>
+    <string name="subtype_bangla">বাংলা (Bangla)</string>
+    <string name="subtype_english">English (US)</string>
+    <string name="brand_tagline">Type Smarter. Write Better. Anywhere.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_ai">AI Studio</string>
+    <string name="nav_pc">PC</string>
+    <string name="nav_account">Account</string>
+    <string name="action_continue_google">Continue with Google</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_not_now">Not now</string>
+    <string name="action_next">Next</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_go_to_settings">Go to settings</string>
+    <string name="action_choose_keyboard">Choose keyboard</string>
+    <string name="action_save_continue">Save and continue</string>
+    <string name="privacy_notice_short">Password fields are never captured or sent. Basic Bangla &amp; English typing works 100% offline.</string>
+</resources>

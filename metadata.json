@@ -1,0 +1,6 @@
+{
+  "name": "Smart AI Keyboard",
+  "description": "Native Android Bangla and English custom keyboard with AI writing assistant, voice typing, clipboard manager, and PC Connect.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

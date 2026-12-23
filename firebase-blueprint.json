@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user profile, profession, and keyboard AI usage counters.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address from Google Sign-In."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Optional phone number for account support."
+        },
+        "profession": {
+          "type": "string",
+          "description": "Optional profession tag selected by the user."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["FREE", "PRO"],
+          "description": "Account plan tier."
+        },
+        "aiTasksUsed": {
+          "type": "integer",
+          "description": "Number of AI writing tasks executed this month."
+        },
+        "aiTasksLimit": {
+          "type": "integer",
+          "description": "Monthly AI task allowance."
+        },
+        "charactersTyped": {
+          "type": "integer",
+          "description": "Synced character count typed by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "plan", "aiTasksUsed", "aiTasksLimit", "charactersTyped", "createdAt", "updatedAt"]
+    },
+    "WritingNote": {
+      "title": "Writing Note",
+      "description": "Saved documents, AI rewrites, voice transcripts, or Bangla/English templates.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short document title."
+        },
+        "content": {
+          "type": "string",
+          "description": "Text body content."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["AI", "VOICE", "TEMPLATE", "SCAN"],
+          "description": "Source category of the saved item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "title", "content", "category", "createdAt", "updatedAt"]
+    },
+    "PairedDevice": {
+      "title": "Paired PC Device",
+      "description": "Registered desktop browser/companion device paired via QR code.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Friendly name of the paired PC."
+        },
+        "pairingToken": {
+          "type": "string",
+          "description": "Public session token hash generated during pairing."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the pairing session is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "deviceName", "pairingToken", "active", "createdAt", "updatedAt"]
+    },
+    "PcMessage": {
+      "title": "PC Connect Message",
+      "description": "Messages sent from phone to paired PC or received from companion.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Target or source PC name."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text payload."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["OUTGOING", "INCOMING"],
+          "description": "Direction relative to the phone."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "deviceName", "text", "direction", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user private profile and usage document."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/WritingNote" },
+      "description": "User's saved drafts, AI outputs, voice transcripts, and templates."
+    },
+    "/users/{userId}/pairedDevices/{deviceId}": {
+      "schema": { "$ref": "#/entities/PairedDevice" },
+      "description": "PC Connect paired devices for this user."
+    },
+    "/users/{userId}/pcMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/PcMessage" },
+      "description": "PC Connect synced message history for this user."
+    }
+  }
+}
